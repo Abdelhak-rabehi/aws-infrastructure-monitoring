@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+
+  - job_name: node-exporter
+    static_configs:
+{% for host in groups['webservers'] | sort %}
+      - targets: ["{{ hostvars[host].private_ip }}:9100"]
+        labels:
+          server: "{{ host }}"
+{% endfor %}
+      - targets: ["127.0.0.1:9100"]
+        labels:
+          server: "{{ groups['monitoring'][0] }}"

@@ -1,0 +1,44 @@
+---
+# ==========================================
+# Mise à jour du cache APT
+# ==========================================
+
+- name: Mettre à jour la liste des paquets Ubuntu
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+    lock_timeout: 120
+
+# ==========================================
+# Installation des outils système
+# ==========================================
+
+- name: Installer les paquets système nécessaires
+  ansible.builtin.apt:
+    name:
+      - curl
+      - wget
+      - unzip
+      - tar
+      - git
+      - vim
+      - htop
+      - ca-certificates
+      - gnupg
+    state: present
+    lock_timeout: 120
+
+# ==========================================
+# Installation des outils réseau
+# ==========================================
+
+- name: Installer les outils de diagnostic réseau
+  ansible.builtin.apt:
+    name:
+      - net-tools
+      - iputils-ping
+      - traceroute
+      - dnsutils
+      - tcpdump
+    state: present
+    lock_timeout: 120

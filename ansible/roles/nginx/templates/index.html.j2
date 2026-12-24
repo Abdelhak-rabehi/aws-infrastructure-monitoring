@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>AWS Infrastructure Monitoring</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #0f172a;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 45px;
+            border-radius: 16px;
+            text-align: center;
+            width: min(80%, 500px);
+            border-top: 5px solid #ff9900;
+        }
+
+        h1 {
+            color: #ff9900;
+            font-size: 26px;
+        }
+
+        h2 {
+            color: {% if inventory_hostname == 'web01' %}
+                   #38bdf8
+                   {% else %}
+                   #a78bfa
+                   {% endif %};
+            font-size: 40px;
+        }
+
+        .status {
+            color: #4ade80;
+            font-weight: bold;
+        }
+
+        .footer {
+            margin-top: 35px;
+            color: #94a3b8;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="card">
+
+        <h1>AWS Infrastructure Monitoring</h1>
+
+        <h2>{{ inventory_hostname | upper }}</h2>
+
+        <p class="status">● Service HTTP opérationnel</p>
+
+        <p>Serveur web : Nginx</p>
+        <p>Région AWS : {{ ansible_aws_ssm_region }}</p>
+        <p>Infrastructure : Terraform</p>
+        <p>Configuration : Ansible</p>
+
+        <div class="footer">
+            Projet Cloud & DevOps<br>
+            Abdelhak RABEHI
+        </div>
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,37 @@
+---
+- name: Installer Prometheus
+  ansible.builtin.apt:
+    name: prometheus
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    lock_timeout: 120
+
+- name: Déployer la configuration de Prometheus
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: /etc/prometheus/prometheus.yml
+    owner: root
+    group: prometheus
+    mode: '0640'
+    validate: /usr/bin/promtool check config %s
+  notify: Redémarrer Prometheus
+
+- name: Activer et démarrer Prometheus
+  ansible.builtin.systemd_service:
+    name: prometheus
+    enabled: true
+    state: started
+
+- name: Appliquer les changements
+  ansible.builtin.meta: flush_handlers
+
+- name: Vérifier la disponibilité de Prometheus
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9090/-/ready
+    use_proxy: false
+    status_code: 200
+  register: prom_ready
+  until: prom_ready.status | default(0) == 200
+  retries: 30
+  delay: 2

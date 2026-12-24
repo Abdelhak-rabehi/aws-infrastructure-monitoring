@@ -1,0 +1,28 @@
+---
+all:
+  vars:
+    ansible_connection: amazon.aws.aws_ssm
+    ansible_aws_ssm_region: eu-west-3
+    ansible_aws_ssm_bucket_name: exemple-uniquement
+    ansible_python_interpreter: /usr/bin/python3
+    ansible_become: true
+    inventory_example: true
+  
+  children:
+
+
+    webservers:
+     hosts:
+      web01:
+       ansible_host: i-exemple-web01
+       private_ip: 10.10.2.10
+
+      web02:
+       ansible_host: i-exemple-web02
+       private_ip: 10.10.4.10
+    
+    monitoring:
+     hosts:
+      monitor01:
+       ansible_host: i-exemple-monitor01
+       private_ip: 10.10.5.10

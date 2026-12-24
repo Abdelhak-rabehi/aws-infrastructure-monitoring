@@ -1,0 +1,57 @@
+name: Infrastructure CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: terraform
+    env:
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v4
+      - name: Vérifier le formatage
+        run: terraform fmt -check -recursive -diff
+      - name: Initialiser sans backend
+        run: terraform init -backend=false -input=false -lockfile=readonly
+      - name: Valider les fichiers Terraform
+        run: terraform validate -no-color
+
+  ansible:
+    name: Ansible et supervision
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ansible
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Préparer Ansible
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ci-env"
+          "$RUNNER_TEMP/ci-env/bin/python" -m pip install 'ansible-core>=2.19,<2.22'
+          echo "$RUNNER_TEMP/ci-env/bin" >> "$GITHUB_PATH"
+      - name: Vérifier le modèle Prometheus et le tableau Grafana
+        run: python ../.github/scripts/check_monitoring.py
+      - name: Vérifier le playbook et afficher les tâches
+        run: |
+          ansible-playbook -i inventory.example.yml site.yml --syntax-check
+          ansible-playbook -i inventory.example.yml site.yml --list-hosts
+          ansible-playbook -i inventory.example.yml site.yml --list-tasks

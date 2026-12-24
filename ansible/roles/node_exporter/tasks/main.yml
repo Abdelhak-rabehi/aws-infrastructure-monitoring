@@ -1,0 +1,57 @@
+---
+# ==========================================
+# Installation de Node Exporter
+# ==========================================
+
+- name: Installer Prometheus Node Exporter
+  ansible.builtin.apt:
+    name: prometheus-node-exporter
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    lock_timeout: 120
+
+# ==========================================
+# Activation du service
+# ==========================================
+
+- name: Démarrer et activer Node Exporter
+  ansible.builtin.systemd_service:
+    name: prometheus-node-exporter
+    state: started
+    enabled: true
+
+# ==========================================
+# Vérification du port TCP 9100
+# ==========================================
+
+- name: Attendre la disponibilité du port 9100
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: 9100
+    state: started
+    timeout: 30
+
+# ==========================================
+# Vérification des métriques
+# ==========================================
+
+- name: Vérifier les métriques de Node Exporter
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9100/metrics
+    method: GET
+    status_code: 200
+    return_content: true
+  register: node_metrics
+
+# ==========================================
+# Validation des métriques système
+# ==========================================
+
+- name: Vérifier la présence des métriques CPU et RAM
+  ansible.builtin.assert:
+    that:
+      - "'node_cpu_seconds_total' in node_metrics.content"
+      - "'node_memory_MemTotal_bytes' in node_metrics.content"
+    success_msg: "Node Exporter fonctionne correctement."
+    fail_msg: "Les métriques CPU ou RAM sont absentes."

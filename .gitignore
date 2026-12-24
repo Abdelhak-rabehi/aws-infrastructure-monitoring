@@ -1,0 +1,52 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+
+# AWS credentials
+.aws/
+credentials
+
+# SSH keys
+*.pem
+*.key
+id_rsa
+id_ed25519
+
+# Ansible
+*.retry
+.vault_pass
+vault_password.txt
+ansible/inventory.yml
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+ansible-env/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Monitoring secrets
+smtp_password.txt
+secrets.yml
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db  

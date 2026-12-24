@@ -1,0 +1,76 @@
+---
+- name: Créer le dossier des clés APT
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: '0755'
+
+- name: Télécharger la clé GPG de Grafana
+  ansible.builtin.get_url:
+    url: https://apt.grafana.com/gpg.key
+    dest: /etc/apt/keyrings/grafana.asc
+    mode: '0644'
+    force: true
+
+- name: Ajouter le dépôt officiel Grafana
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/grafana.list
+    content: |
+      deb [signed-by=/etc/apt/keyrings/grafana.asc] https://apt.grafana.com stable main
+    mode: '0644'
+
+- name: Installer Grafana
+  ansible.builtin.apt:
+    name: grafana
+    state: present
+    update_cache: true
+    policy_rc_d: 101
+    lock_timeout: 120
+
+- name: Limiter l'accès Grafana à localhost
+  ansible.builtin.lineinfile:
+    path: /etc/grafana/grafana.ini
+    regexp: '^\s*[;#]?\s*http_addr\s*='
+    insertafter: '^\[server\]'
+    line: 'http_addr = 127.0.0.1'
+  notify: Redémarrer Grafana
+
+- name: Créer le dossier des sources de données
+  ansible.builtin.file:
+    path: /etc/grafana/provisioning/datasources
+    state: directory
+    owner: root
+    group: grafana
+    mode: '0750'
+
+- name: Configurer Prometheus comme source de données
+  ansible.builtin.copy:
+    src: prometheus.yml
+    dest: /etc/grafana/provisioning/datasources/prometheus.yml
+    owner: root
+    group: grafana
+    mode: '0640'
+  notify: Redémarrer Grafana
+
+- name: Déployer le tableau de bord EC2
+  ansible.builtin.import_tasks: dashboard.yml
+
+- name: Appliquer les changements
+  ansible.builtin.meta: flush_handlers
+
+- name: Démarrer et activer Grafana
+  ansible.builtin.systemd_service:
+    name: grafana-server
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Vérifier la disponibilité de Grafana
+  ansible.builtin.uri:
+    url: http://127.0.0.1:3000/api/health
+    status_code: 200
+    use_proxy: false
+  register: grafana_health
+  until: grafana_health.status | default(0) == 200
+  retries: 30
+  delay: 3

@@ -1,0 +1,64 @@
+---
+# Installation de Nginx
+
+- name: Installer Nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    lock_timeout: 120
+
+# Démarrage du service
+
+- name: Démarrer et activer Nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: started
+    enabled: true
+
+# Configuration de Nginx
+
+- name: Masquer la version de Nginx
+  ansible.builtin.copy:
+    content: "server_tokens off;\n"
+    dest: /etc/nginx/conf.d/security.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Recharger Nginx
+
+# Déploiement de la page web
+
+- name: Déployer la page web personnalisée
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+    owner: root
+    group: root
+    mode: "0644"
+
+# Vérification de la configuration
+
+- name: Vérifier la configuration Nginx
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+# Vérification du service HTTP
+
+- name: Vérifier la disponibilité du serveur web
+  ansible.builtin.uri:
+    url: http://127.0.0.1/
+    method: GET
+    status_code: 200
+    return_content: true
+    use_proxy: false
+  register: nginx_response
+
+- name: Vérifier le contenu de la page web
+  ansible.builtin.assert:
+    that:
+      - "'AWS Infrastructure Monitoring' in nginx_response.content"
+      - "(inventory_hostname | upper) in nginx_response.content"
+    success_msg: "Le serveur {{ inventory_hostname }} fonctionne correctement"
+    fail_msg: "Le contenu de la page web est incorrect"

@@ -1,0 +1,34 @@
+---
+- name: Configuration initiale des serveurs Ubuntu
+  hosts: all
+  become: true
+  gather_facts: false
+
+  pre_tasks:
+    - name: Empêcher le déploiement avec l'inventaire fictif
+      ansible.builtin.assert:
+        that:
+          - not (inventory_example | default(false) | bool)
+        fail_msg: "Utilisez l'inventaire réel généré par Terraform."
+
+  roles:
+    - common
+    - node_exporter
+
+
+- name: Configuration des serveurs Web
+  hosts: webservers
+  become: true
+  gather_facts: false
+
+  roles:
+    - nginx
+
+- name: Configuration du serveur Prometheus
+  hosts: monitoring
+  become: true
+  gather_facts: false
+
+  roles:
+    - prometheus
+    - grafana

@@ -1,0 +1,29 @@
+---
+- name: Créer les dossiers du tableau de bord
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: grafana
+    mode: '0750'
+  loop:
+    - /etc/grafana/provisioning/dashboards
+    - /var/lib/grafana/dashboards/aws
+
+- name: Copier le tableau de bord des instances EC2
+  ansible.builtin.copy:
+    src: aws-ec2.json
+    dest: /var/lib/grafana/dashboards/aws/aws-ec2.json
+    owner: root
+    group: grafana
+    mode: '0640'
+    validate: /usr/bin/python3 -m json.tool %s
+
+- name: Activer le chargement automatique du tableau de bord
+  ansible.builtin.copy:
+    src: aws-provider.yml
+    dest: /etc/grafana/provisioning/dashboards/aws-provider.yml
+    owner: root
+    group: grafana
+    mode: '0640'
+  notify: Redémarrer Grafana
